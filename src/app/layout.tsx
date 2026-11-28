@@ -66,6 +66,10 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${urbanist.variable} h-full antialiased`}
+      // globals.css makes scrolling smooth (for in-page links like "reviews").
+      // This tells Next.js to jump instantly to the top on page changes instead,
+      // so a smooth scroll is not cut short while the new page loads.
+      data-scroll-behavior="smooth"
     >
       <body className="flex min-h-full flex-col">
         <script
