@@ -1,29 +1,5 @@
-import {
-  HeartHandshakeIcon,
-  PackageCheckIcon,
-  ShieldCheckIcon,
-} from "lucide-react";
-
 import type { CampaignSlide } from "../components/campaign-hero";
 import { getCategoryPath } from "./routes";
-
-export const promises = [
-  {
-    icon: PackageCheckIcon,
-    title: "Carefully packed",
-    copy: "Every order is checked and packed with care before it leaves us.",
-  },
-  {
-    icon: ShieldCheckIcon,
-    title: "Genuine finds",
-    copy: "Straightforward prices and a catalogue chosen for everyday use.",
-  },
-  {
-    icon: HeartHandshakeIcon,
-    title: "Human support",
-    copy: "Questions before ordering? Speak to a real person from our store.",
-  },
-];
 
 export const heroSlides: CampaignSlide[] = [
   {
