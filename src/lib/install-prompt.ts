@@ -18,12 +18,11 @@ type BeforeInstallPromptEvent = Event & {
 
 /**
  * - `prompt`: the browser's install dialog can be opened with one tap.
- * - `ios`: iPhone/iPad, install via Share → Add to Home Screen.
- * - `android-manual`: Android browser without the dialog (Firefox, in-app browsers…).
+ * - `ios`: iPhone/iPad, install via Share → Add to Home Screen (Apple offers no dialog).
  * - `installed`: already running as the installed app.
- * - `none`: nothing to offer (e.g. desktop Safari/Firefox, or before hydration).
+ * - `none`: no one-tap install here (other browsers, or before the browser is ready).
  */
-export type InstallState = "prompt" | "ios" | "android-manual" | "installed" | "none";
+export type InstallState = "prompt" | "ios" | "installed" | "none";
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 let installed = false;
@@ -56,9 +55,7 @@ function getSnapshot(): InstallState {
   const ua = navigator.userAgent;
   const isIos =
     /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  if (isIos) return "ios";
-  if (/Android/.test(ua)) return "android-manual";
-  return "none";
+  return isIos ? "ios" : "none";
 }
 
 function subscribe(listener: () => void) {

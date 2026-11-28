@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   ArrowRightIcon,
-  EllipsisVerticalIcon,
   ShareIcon,
   SquarePlusIcon,
   SmartphoneIcon,
@@ -19,23 +18,17 @@ import {
 import { promptInstall, useInstallState } from "@/lib/install-prompt";
 import { cn } from "@/lib/utils";
 
-const STEPS = {
-  ios: [
-    { icon: ShareIcon, text: "Tap the Share button at the bottom of Safari." },
-    { icon: SquarePlusIcon, text: "Scroll down and tap “Add to Home Screen”." },
-    { icon: SmartphoneIcon, text: "Tap “Add”. The Sharif Store icon appears on your home screen." },
-  ],
-  "android-manual": [
-    { icon: EllipsisVerticalIcon, text: "If you opened this from WhatsApp or Instagram, tap ⋮ and choose “Open in Chrome”." },
-    { icon: EllipsisVerticalIcon, text: "In Chrome, tap the ⋮ menu at the top right." },
-    { icon: SmartphoneIcon, text: "Tap “Install app” (or “Add to Home screen” → Install)." },
-  ],
-};
+// iPhone/iPad only: Safari has no install dialog, so we show the steps.
+const IOS_STEPS = [
+  { icon: ShareIcon, text: "Tap the Share button at the bottom of Safari." },
+  { icon: SquarePlusIcon, text: "Scroll down and tap “Add to Home Screen”." },
+  { icon: SmartphoneIcon, text: "Tap “Add”. The Sharif Store icon appears on your home screen." },
+];
 
 /**
- * "Install app" button. Opens the browser's install dialog where it can,
- * otherwise shows the steps for this phone. Hidden once the app is installed
- * and on browsers that cannot install it.
+ * "Install app" button. On Android/desktop it appears only when the browser
+ * can install in one tap, and opens the install dialog directly. On iPhone it
+ * shows the Add to Home Screen steps. Hidden once the app is installed.
  */
 export function InstallAppButton({
   variant,
@@ -59,7 +52,7 @@ export function InstallAppButton({
     }
   };
 
-  const steps = state === "ios" ? STEPS.ios : STEPS["android-manual"];
+  const steps = IOS_STEPS;
 
   return (
     <>
