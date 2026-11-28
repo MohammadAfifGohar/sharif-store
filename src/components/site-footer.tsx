@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
+import { InstallAppButton } from "@/components/install-app-button";
 import { Separator } from "@/components/ui/separator";
 import {
   absoluteUrl,
@@ -44,6 +45,7 @@ export function SiteFooter() {
               <Link href="/shop">All products</Link>
               <Link href="/#categories">Categories</Link>
               <Link href="/best-deals">Offers</Link>
+              <InstallAppButton variant="footer" />
             </div>
           </div>
 

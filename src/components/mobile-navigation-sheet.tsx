@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowRightIcon, MenuIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
+import { InstallAppButton } from "@/components/install-app-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -204,6 +205,10 @@ export function MobileNavigationSheet({
               />
             </MotionLink>
           ))}
+
+          <div className="mt-4">
+            <InstallAppButton variant="menu" onDone={() => setOpen(false)} />
+          </div>
         </nav>
 
       </SheetContent>
