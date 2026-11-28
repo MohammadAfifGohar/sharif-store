@@ -9,7 +9,8 @@ import { getWordpressUrl, SITE_URL } from "@/lib/site-config";
  *
  * - Title          → banner name (used as the image's alt text)
  * - Featured image → banner for computers and, by default, phones (2:1)
- * - First image in the post body (optional) → separate phone banner (4:5)
+ * - First image in the post body (optional) → separate phone banner (4:5,
+ *   portrait only; a wide image there is ignored)
  * - Excerpt        → where the banner links, e.g. /category/bags-and-fashion
  *
  * Newest post shows first. Drafts are ignored. If the category is missing,
@@ -68,15 +69,21 @@ function readAttribute(tag: string, name: string) {
   return tag.match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, "i"))?.[1];
 }
 
-/** The first <img> in the post body, used as the optional phone banner. */
+/**
+ * The first <img> in the post body, used as the optional phone banner.
+ * Phones show it as a tall 4:5 banner, so only a portrait image (taller than
+ * wide) is used; a wide image there would be zoomed in and cropped, so the
+ * featured image is shown on phones instead.
+ */
 export function getPhoneImageFromContent(html: string | undefined) {
   const tag = html?.match(/<img\b[^>]*>/i)?.[0];
   if (!tag) return null;
-  return toImage(
+  const image = toImage(
     readAttribute(tag, "src"),
     Number(readAttribute(tag, "width")),
     Number(readAttribute(tag, "height")),
   );
+  return image && image.height > image.width ? image : null;
 }
 
 /**

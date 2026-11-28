@@ -84,6 +84,17 @@ test("phone images from other sites or without a size are ignored", () => {
   assert.equal(getPhoneImageFromContent(`<img src="${UPLOADS}/a.jpg">`), null);
 });
 
+test("a wide image in the post body is not used as the phone banner", () => {
+  assert.equal(
+    getPhoneImageFromContent(`<img width="1024" height="512" src="${UPLOADS}/wide.jpg">`),
+    null,
+  );
+  assert.deepEqual(
+    getPhoneImageFromContent(`<img width="1080" height="1350" src="${UPLOADS}/tall.jpg">`),
+    { src: `${UPLOADS}/tall.jpg`, width: 1080, height: 1350 },
+  );
+});
+
 test("banner links stay on this store", () => {
   assert.equal(getBannerHref("<p>/best-deals</p>"), "/best-deals");
   assert.equal(
