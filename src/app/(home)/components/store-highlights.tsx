@@ -27,7 +27,7 @@ export function StoreHighlights({ freeShippingFrom }: { freeShippingFrom: number
   ].filter((item) => item !== null);
 
   return (
-    <section aria-label="Why shop with us" className="border-b border-border bg-secondary/60">
+    <section aria-label="Why shop with us" className="border-t border-border bg-secondary/60">
       <ul className="mx-auto grid max-w-[1440px] grid-cols-2 gap-x-3 gap-y-4 px-4 py-4 sm:px-6 lg:grid-cols-4 lg:px-10">
         {items.map((item) => {
           const Icon = item.icon;

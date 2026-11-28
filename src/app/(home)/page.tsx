@@ -76,12 +76,10 @@ export default async function HomePage() {
       </h1>
       <CampaignHero slides={bannerSlides} />
 
-      <StoreHighlights freeShippingFrom={getFreeShippingThreshold(shippingRules)} />
-
       {categories.length > 1 ? (
         <section
           id="categories"
-          className="border-b border-border bg-background"
+          className="border-y border-border bg-background"
         >
           <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
             <CategoryCarousel
@@ -160,7 +158,9 @@ export default async function HomePage() {
         />
       ))}
 
-      <div className="pb-8 sm:pb-12" />
+      <div className="mt-4 sm:mt-6">
+        <StoreHighlights freeShippingFrom={getFreeShippingThreshold(shippingRules)} />
+      </div>
     </main>
   );
 }
