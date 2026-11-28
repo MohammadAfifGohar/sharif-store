@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Urbanist } from "next/font/google";
 
 import { BagProvider } from "@/components/bag-provider";
@@ -43,6 +43,16 @@ export const metadata: Metadata = {
     icon: "/icon.png",
     apple: "/apple-icon.png",
   },
+  appleWebApp: {
+    capable: true,
+    title: "Sharif Store",
+    statusBarStyle: "default",
+  },
+};
+
+// Phone status bar colour, same pink as the announcement bar (and manifest.ts).
+export const viewport: Viewport = {
+  themeColor: "#e80071",
 };
 
 const websiteSchema = {
