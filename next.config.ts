@@ -10,6 +10,18 @@ const nextConfig: NextConfig = {
     // (minutes long on this machine) stalled `next dev`. Keep dev in-memory.
     turbopackFileSystemCacheForDev: false,
   },
+  async headers() {
+    return [
+      {
+        // Browsers must always fetch the newest service worker, never a cached copy.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       // New arrivals became the full, newest-first "All products" list.

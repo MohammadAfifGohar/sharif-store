@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Urbanist } from "next/font/google";
 
 import { BagProvider } from "@/components/bag-provider";
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SITE_NAME, SITE_URL } from "@/lib/site-config";
@@ -93,6 +94,7 @@ export default function RootLayout({
           {children}
           <SiteFooter />
         </BagProvider>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );
