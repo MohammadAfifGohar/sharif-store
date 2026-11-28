@@ -85,6 +85,7 @@ function getSections(shippingTerms: string) {
     title: "Returns, exchanges & refunds",
     points: [
       "We accept returns only for items that arrive damaged, defective, wrong or expired. We do not accept returns or exchanges for any other reason, including change of mind.",
+      "Some products show their own return policy on the product page, such as \"Replacement only\" (no refund) or \"7-day return\" (unused, with tags and in the original packaging, within 7 days of delivery). Where a product page shows such a policy, that policy applies to that product.",
       "To raise a request, message us on WhatsApp within 48 hours of delivery with clear photos of the issue and, if possible, a continuous unboxing video that starts from the sealed parcel. Requests with an unboxing video are approved fastest. Without a video, we will check your photos and order details, and may decline the request if the issue cannot be verified.",
       "Once we verify the issue, we will replace the item or issue a full refund. If we need the item back, we will tell you how to send it.",
       "When an item is sent back, the refund or replacement is processed only after we receive and inspect it. The item must be the same product we delivered, with a matching batch number and, where applied, our store sticker, and must be unused and in its original packaging. If it does not match, we will decline the request and send the item back to you.",

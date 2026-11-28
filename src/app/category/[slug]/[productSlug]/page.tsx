@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
+import { ProductDeliveryCheck } from "./components/product-delivery-check";
 import { ProductDescription } from "./components/product-description";
+import { ProductTrust } from "./components/product-trust";
 import { ProductPurchasePanel } from "./components/product-purchase-panel";
 import { ProductVariantProvider } from "./components/product-variant-context";
 import { ProductVariantGallery } from "./components/product-variant-gallery";
@@ -25,7 +27,9 @@ import { ShareButton } from "@/components/share-button";
 import { Badge } from "@/components/ui/badge";
 import { getProductPath } from "@/lib/product-route";
 import { absoluteUrl } from "@/lib/site-config";
-import { textFromHtml } from "@/lib/html-text";
+import { decodeEntities, textFromHtml } from "@/lib/html-text";
+import { getReturnPolicy } from "@/lib/return-policy";
+import { getWhatsAppChatUrl } from "@/lib/whatsapp-order";
 import {
   getProductReviews,
   getProductVariations,
@@ -219,6 +223,15 @@ export default async function CategoryProductPage(
             <ProductPurchasePanel
               categorySlug={category.slug}
               product={product}
+            />
+
+            <ProductDeliveryCheck />
+
+            <ProductTrust
+              returnPolicy={getReturnPolicy(product)}
+              askUrl={getWhatsAppChatUrl(
+                `Hi, I have a question about ${decodeEntities(product.name)}: ${absoluteUrl(canonicalPath)}`,
+              )}
             />
 
             <ProductDescription description={view.about} />

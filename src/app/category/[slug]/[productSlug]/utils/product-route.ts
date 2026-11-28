@@ -13,6 +13,7 @@ import {
   type ProductDescription,
 } from "@/lib/product-description";
 import { decodeSlug, getProductPath } from "@/lib/product-route";
+import { isReturnPolicyAttribute } from "@/lib/return-policy";
 import { absoluteUrl, SELLER } from "@/lib/site-config";
 import { getWhatsAppOrderUrl } from "@/lib/whatsapp-order";
 
@@ -176,6 +177,8 @@ function getDeclarationRank(label: string) {
 function getAttributeSpecs(product: WooProduct): ProductSpec[] {
   return product.attributes
     .filter((attribute) => !attribute.has_variations)
+    // Shown in the trust list under the buttons instead (see return-policy.ts).
+    .filter((attribute) => !isReturnPolicyAttribute(attribute.name))
     .map((attribute) => ({
       label: attribute.name,
       value: attribute.terms.map((term) => term.name).join(", "),
