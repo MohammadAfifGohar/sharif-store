@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { ArrowRightIcon } from "lucide-react";
 
 import { CampaignHero } from "./components/campaign-hero";
@@ -36,13 +37,33 @@ const FEATURED_CATEGORIES = [
 const withCategory = (products: WooProduct[]) =>
   products.filter((product) => product.categories.length > 0);
 
+/**
+ * Free-shipping amount for the highlights strip, cached for 5 minutes like
+ * the rest of the page. Reading the shipping zones directly would make the
+ * home page render from scratch on every visit.
+ */
+const getCachedFreeShippingFrom = unstable_cache(
+  async () => getFreeShippingThreshold(await getShippingRules()),
+  ["home-free-shipping-threshold"],
+  { revalidate: 300 },
+);
+
+/** The extra rows are nice to have: if WooCommerce fails, hide the row, keep the page. */
+async function orEmpty<T>(load: () => Promise<T[]>): Promise<T[]> {
+  try {
+    return await load();
+  } catch (error) {
+    console.error("[home] could not load a product row", error);
+    return [];
+  }
+}
+
 export default async function HomePage() {
-  const [{ products, categories, stockedCategorySlugs }, wordpressBanners, shippingRules, deals] =
+  const [{ products, categories, stockedCategorySlugs }, wordpressBanners, freeShippingFrom] =
     await Promise.all([
       getHomepageCommerceData(),
       getHomeBannerSlides(),
-      getShippingRules(),
-      getSaleProducts(1),
+      getCachedFreeShippingFrom().catch(() => null),
     ]);
 
   // Never send shoppers to an empty category or a product that is gone:
@@ -59,14 +80,19 @@ export default async function HomePage() {
 
   const [trendingItems, dealItems, ...categoryRows] = await Promise.all([
     expandProductsForGrid(withCategory(products)),
-    expandProductsForGrid(withCategory(deals.products)).then((items) =>
-      (deals.handPicked ? items : filterSaleItems(items)).slice(0, ROW_SIZE),
-    ),
-    ...featured.map(async (row) => {
-      const listing = await getCategoryListingData(row.slug, 1, ROW_SIZE);
-      const items = listing ? await expandProductsForGrid(withCategory(listing.products)) : [];
-      return { ...row, items: items.slice(0, ROW_SIZE) };
+    orEmpty(async () => {
+      const deals = await getSaleProducts(1);
+      const items = await expandProductsForGrid(withCategory(deals.products));
+      return (deals.handPicked ? items : filterSaleItems(items)).slice(0, ROW_SIZE);
     }),
+    ...featured.map(async (row) => ({
+      ...row,
+      items: await orEmpty(async () => {
+        const listing = await getCategoryListingData(row.slug, 1, ROW_SIZE);
+        const items = listing ? await expandProductsForGrid(withCategory(listing.products)) : [];
+        return items.slice(0, ROW_SIZE);
+      }),
+    })),
   ]);
 
   return (
@@ -159,7 +185,7 @@ export default async function HomePage() {
       ))}
 
       <div className="mt-4 sm:mt-6">
-        <StoreHighlights freeShippingFrom={getFreeShippingThreshold(shippingRules)} />
+        <StoreHighlights freeShippingFrom={freeShippingFrom} />
       </div>
     </main>
   );
