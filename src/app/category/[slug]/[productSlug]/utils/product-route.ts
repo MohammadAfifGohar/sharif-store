@@ -90,6 +90,16 @@ export async function getProductRouteData(
   return category ? { category, product } : null;
 }
 
+/**
+ * Where to send a visitor whose link names a category the product is not in
+ * (an old link after the product moved, or a parent category such as
+ * Fragrances for a product only in Perfumes). Null if the product is gone.
+ */
+export async function getProductRedirectPath(productSlug: string) {
+  const product = await getProductBySlug(productSlug);
+  return product ? getCanonicalProductPath(product) : null;
+}
+
 export async function getProductMetadata(
   categorySlug: string,
   productSlug: string,

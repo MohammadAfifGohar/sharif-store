@@ -106,7 +106,12 @@ export function InfiniteProductGrid({
             key={item.product.id}
             product={item.product}
             categorySlug={
-              categorySlug ?? item.product.categories[0]?.slug ?? ""
+              // On a parent category page (e.g. Fragrances) a product may sit
+              // only in a subcategory (Perfumes); link to a category it is in.
+              categorySlug &&
+              item.product.categories.some((c) => c.slug === categorySlug)
+                ? categorySlug
+                : (item.product.categories[0]?.slug ?? "")
             }
             variants={item.variants}
           />

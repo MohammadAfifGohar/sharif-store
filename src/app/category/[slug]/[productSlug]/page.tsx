@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ProductDeliveryCheck } from "./components/product-delivery-check";
 import { ProductDescription } from "./components/product-description";
@@ -18,6 +18,7 @@ import { RatingStars } from "@/components/rating-stars";
 import {
   getProductMetadata,
   getCanonicalProductPath,
+  getProductRedirectPath,
   getProductRouteData,
   getProductStaticParams,
   getProductViewModel,
@@ -44,6 +45,12 @@ export async function generateMetadata(
   props: PageProps<"/category/[slug]/[productSlug]">,
 ): Promise<Metadata> {
   const { slug, productSlug } = await props.params;
+  // Redirect here too (metadata resolves before the page streams), so an old
+  // or parent-category link gets a real HTTP redirect, not a "not found" flash.
+  if (!(await getProductRouteData(slug, productSlug))) {
+    const target = await getProductRedirectPath(productSlug);
+    if (target) redirect(target);
+  }
   return getProductMetadata(slug, productSlug);
 }
 
@@ -58,7 +65,15 @@ export default async function CategoryProductPage(
   const initialVariantId = variantParam ? Number(variantParam) : null;
   const data = await getProductRouteData(slug, productSlug);
 
-  if (!data) notFound();
+  if (!data) {
+    // The product exists but not in this category (old link, or a parent
+    // category page): send the visitor to its real page instead of a 404.
+    const target = await getProductRedirectPath(productSlug);
+    if (target) {
+      redirect(variantParam ? `${target}?variant=${encodeURIComponent(variantParam)}` : target);
+    }
+    notFound();
+  }
 
   const { category, product } = data;
   const view = getProductViewModel(data);
