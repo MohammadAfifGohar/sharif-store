@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
-import Image from "next/image";
+import { WpImage } from "@/components/wp-image";
 import useEmblaCarousel from "embla-carousel-react";
 import { BadgePercentIcon, ZoomInIcon } from "lucide-react";
 
@@ -123,8 +123,9 @@ export function ProductGallery({
                 setViewerIndex(index);
               }}
             >
-              <Image
+              <WpImage
                 src={image.src}
+                wpSrcset={image.srcset}
                 alt={image.alt || productName}
                 fill
                 fetchPriority={index === 0 ? "high" : undefined}
@@ -206,8 +207,9 @@ export function ProductGallery({
                     : "border-border hover:border-foreground/40",
                 )}
               >
-                <Image
-                  src={image.thumbnail || image.src}
+                <WpImage
+                  src={image.src}
+                  wpSrcset={image.srcset}
                   alt={image.alt || `${productName} thumbnail ${index + 1}`}
                   fill
                   sizes="80px"

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { WpImage } from "@/components/wp-image";
 import Link from "next/link";
 
 import type { WooCategory } from "@/lib/woocommerce";
@@ -14,8 +14,9 @@ export function CategoryItem({ category }: { category: WooCategory }) {
     >
       <span className="relative block size-20 shrink-0 overflow-hidden rounded-full border border-border bg-secondary sm:size-32">
         {category.image ? (
-          <Image
+          <WpImage
             src={category.image.src}
+            wpSrcset={category.image.srcset}
             alt={category.image.alt || categoryName}
             fill
             sizes="(max-width: 639px) 80px, 128px"

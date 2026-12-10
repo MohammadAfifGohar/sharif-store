@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { WpImage } from "@/components/wp-image";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -33,8 +33,9 @@ export function SubcategoryList({
               >
                 <span className="relative block size-20 overflow-hidden rounded-full border border-border bg-secondary sm:size-28">
                   {subcategory.image ? (
-                    <Image
+                    <WpImage
                       src={subcategory.image.src}
+                      wpSrcset={subcategory.image.srcset}
                       alt={subcategory.image.alt || name}
                       fill
                       sizes="(max-width: 639px) 80px, 112px"

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
+import { WpImage } from "@/components/wp-image";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 
 import type { WooImage } from "@/lib/woocommerce";
@@ -220,9 +220,10 @@ export function ProductImageViewer({
             transition: animate ? "transform 200ms ease-out" : undefined,
           }}
         >
-          <Image
+          <WpImage
             key={image.id}
             src={image.src}
+            wpSrcset={image.srcset}
             alt={image.alt || productName}
             fill
             sizes="100vw"

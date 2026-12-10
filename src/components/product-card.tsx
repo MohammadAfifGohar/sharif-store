@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { WpImage } from "@/components/wp-image";
 import Link from "next/link";
 
 import { AddToBagControl } from "@/components/add-to-bag-control";
@@ -62,8 +62,9 @@ export function ProductCard({
         className="relative block aspect-[4/5] overflow-hidden border-b border-border/80 bg-[#f8f6f7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         {image ? (
-          <Image
+          <WpImage
             src={image.src}
+            wpSrcset={image.srcset}
             alt={image.alt || product.name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
