@@ -93,14 +93,40 @@ const couponCodeSchema = z
   .max(50, "Enter a valid coupon code.");
 
 /**
- * Cash on Delivery on/off switch for the website checkout. While false,
- * checkout offers online payment only and `/api/checkout` refuses COD.
- * Set back to true to bring COD back everywhere.
+ * Delivery PIN codes where Cash on Delivery needs no advance (our own local
+ * delivery around the shop). Everywhere else COD needs an advance paid online.
  */
-export const COD_ENABLED = false;
+export const LOCAL_COD_PINCODES: readonly string[] = ["431717"];
 
-export const PAYMENT_METHODS = ["razorpay", "cod"] as const;
+/** Advance paid online for Cash on Delivery outside the local PIN codes, in ₹. */
+export const COD_ADVANCE_AMOUNT = 99;
+
+/**
+ * - `razorpay`: the whole order is paid online.
+ * - `cod`: the whole order is paid in cash; local PIN codes only.
+ * - `cod_advance`: `COD_ADVANCE_AMOUNT` online now, the rest in cash on delivery.
+ */
+export const PAYMENT_METHODS = ["razorpay", "cod", "cod_advance"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export function isLocalCodPin(postcode: string | null | undefined) {
+  return Boolean(postcode) && LOCAL_COD_PINCODES.includes(postcode!.trim());
+}
+
+/** The advance for a COD order of this total: never more than the total. */
+export function getCodAdvance(total: number) {
+  return Math.min(COD_ADVANCE_AMOUNT, total);
+}
+
+/** Payment methods offered for a delivery PIN code and order total. */
+export function getPaymentMethodsForPin(
+  postcode: string | null | undefined,
+  total: number,
+): PaymentMethod[] {
+  if (isLocalCodPin(postcode)) return ["razorpay", "cod"];
+  // An advance as big as the whole order is just paying online.
+  return total > COD_ADVANCE_AMOUNT ? ["razorpay", "cod_advance"] : ["razorpay"];
+}
 
 /**
  * Order totals in the order they apply: coupon first, then shipping (from the
@@ -173,6 +199,8 @@ export type CheckoutSession = {
   currency: string;
   wcOrderId: number;
   orderKey: string;
+  /** True when `amount` is only the COD advance; the rest is paid in cash. */
+  isCodAdvance: boolean;
 };
 
 export const paymentVerificationSchema = z

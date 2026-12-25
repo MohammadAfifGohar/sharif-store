@@ -14,6 +14,12 @@ const REQUEST_TIMEOUT_MS = 15_000;
  */
 export const RAZORPAY_ORDER_META_KEY = "headless_razorpay_order_id";
 
+/**
+ * Order meta key holding the COD advance (₹, as a string) charged online for
+ * a Cash on Delivery order. Its presence marks the order as COD-with-advance.
+ */
+export const COD_ADVANCE_META_KEY = "headless_cod_advance";
+
 /** Statuses that mean the order has already been paid for. */
 const PAID_STATUSES = new Set(["processing", "completed", "on-hold"]);
 
@@ -131,6 +137,10 @@ const PAYMENT_METHOD_FIELDS = {
     payment_method: "cod",
     payment_method_title: "Cash on delivery",
   },
+  cod_advance: {
+    payment_method: "cod",
+    payment_method_title: "Cash on delivery (advance paid online)",
+  },
 } as const;
 
 /**
@@ -245,11 +255,33 @@ export function getOrder(orderId: number) {
   return orderRequest<WooOrder>(`orders/${orderId}`);
 }
 
-export function attachRazorpayOrder(orderId: number, razorpayOrderId: string) {
+/**
+ * Links the Razorpay order to the WooCommerce order. `codAdvance` is set when
+ * the Razorpay order only covers the COD advance, not the whole order.
+ */
+export function attachRazorpayOrder(
+  orderId: number,
+  razorpayOrderId: string,
+  codAdvance: number | null = null,
+) {
   return orderRequest<WooOrder>(`orders/${orderId}`, {
     method: "PUT",
-    body: { meta_data: [{ key: RAZORPAY_ORDER_META_KEY, value: razorpayOrderId }] },
+    body: {
+      meta_data: [
+        { key: RAZORPAY_ORDER_META_KEY, value: razorpayOrderId },
+        ...(codAdvance !== null
+          ? [{ key: COD_ADVANCE_META_KEY, value: codAdvance.toFixed(2) }]
+          : []),
+      ],
+    },
   });
+}
+
+/** The COD advance charged online for this order, or null for other orders. */
+export function getCodAdvancePaid(order: WooOrder) {
+  const meta = order.meta_data.find((entry) => entry.key === COD_ADVANCE_META_KEY);
+  const amount = Number(meta?.value);
+  return meta && Number.isFinite(amount) && amount > 0 ? amount : null;
 }
 
 export function cancelOrder(orderId: number) {
@@ -313,6 +345,26 @@ export function isOrderPaid(order: WooOrder) {
  */
 export async function markOrderPaid(order: WooOrder, razorpayPaymentId: string) {
   if (isOrderPaid(order)) return order;
+
+  const advance = getCodAdvancePaid(order);
+  if (advance !== null) {
+    // Only the advance is paid, so the order is not "paid": it goes to
+    // processing like any COD order, and the rest is collected in cash.
+    const updated = await orderRequest<WooOrder>(`orders/${order.id}`, {
+      method: "PUT",
+      body: { status: "processing", transaction_id: razorpayPaymentId },
+    });
+    const due = Math.max(0, Number(order.total) - advance);
+
+    await orderRequest(`orders/${order.id}/notes`, {
+      method: "POST",
+      body: {
+        note: `COD advance of ₹${advance.toFixed(2)} paid via Razorpay (Payment ID: ${razorpayPaymentId}). Collect ₹${due.toFixed(2)} in cash on delivery.`,
+      },
+    }).catch(() => undefined);
+
+    return updated;
+  }
 
   const updated = await orderRequest<WooOrder>(`orders/${order.id}`, {
     method: "PUT",

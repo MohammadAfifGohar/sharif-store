@@ -2,8 +2,11 @@ import { after, NextResponse } from "next/server";
 
 import {
   checkoutRequestSchema,
-  COD_ENABLED,
+  COD_ADVANCE_AMOUNT,
+  getCodAdvance,
   getOrderConfirmationPath,
+  isLocalCodPin,
+  LOCAL_COD_PINCODES,
   toMinorUnits,
   type CheckoutRequest,
   type CheckoutSession,
@@ -135,21 +138,22 @@ export async function POST(request: Request) {
   }
 
   if (result.data.paymentMethod === "cod") {
-    if (!COD_ENABLED) {
-      return error("Cash on Delivery is not available right now. Please pay online.", 400);
+    // Cash on Delivery without an advance is only for our local delivery area.
+    if (!isLocalCodPin(result.data.customer.postcode)) {
+      return error(
+        `Cash on Delivery without advance is only for PIN code ${LOCAL_COD_PINCODES.join(", ")}. Choose Cash on Delivery with ₹${COD_ADVANCE_AMOUNT} advance, or pay online.`,
+        400,
+      );
     }
     return placeCodOrder(result.data, customerId, { shipping, freeShippingCoupon });
   }
 
   const razorpay = getRazorpayConfig();
   if (!razorpay) {
-    return error(
-      COD_ENABLED
-        ? "Online payment is not available right now. Please choose Cash on Delivery."
-        : "Online payment is not available right now. Please try again later.",
-      503,
-    );
+    return error("Online payment is not available right now. Please try again later.", 503);
   }
+
+  const isCodAdvance = result.data.paymentMethod === "cod_advance";
 
   let wcOrderId: number | null = null;
   try {
@@ -157,11 +161,14 @@ export async function POST(request: Request) {
     wcOrderId = order.id;
     rememberCustomerDetails(customerId, result.data);
 
-    const amount = toMinorUnits(order.total);
-    if (!Number.isInteger(amount) || amount < 100) {
+    const orderTotal = Number(order.total);
+    if (!Number.isFinite(orderTotal) || toMinorUnits(order.total) < 100) {
       // Razorpay's minimum is ₹1; a zero/NaN total means a product didn't price.
       throw new Error(`Unexpected order total "${order.total}"`);
     }
+    // COD with advance: Razorpay collects only the advance, the rest is cash.
+    const codAdvance = isCodAdvance ? getCodAdvance(orderTotal) : null;
+    const amount = toMinorUnits(codAdvance !== null ? codAdvance.toFixed(2) : order.total);
 
     const razorpayOrder = await createRazorpayOrder(razorpay, {
       amount,
@@ -169,7 +176,7 @@ export async function POST(request: Request) {
       wcOrderId: order.id,
       wcOrderNumber: order.number,
     });
-    await attachRazorpayOrder(order.id, razorpayOrder.id);
+    await attachRazorpayOrder(order.id, razorpayOrder.id, codAdvance);
 
     const session: CheckoutSession = {
       kind: "razorpay",
@@ -179,6 +186,7 @@ export async function POST(request: Request) {
       currency: razorpayOrder.currency,
       wcOrderId: order.id,
       orderKey: order.order_key,
+      isCodAdvance: codAdvance !== null,
     };
 
     return NextResponse.json(session, { status: 201 });

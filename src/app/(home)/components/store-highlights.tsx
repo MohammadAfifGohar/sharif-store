@@ -1,12 +1,11 @@
 import {
   BanknoteIcon,
   MessageCircleIcon,
-  ShieldCheckIcon,
   TruckIcon,
   ZapIcon,
 } from "lucide-react";
 
-import { COD_ENABLED } from "@/lib/checkout";
+import { COD_ADVANCE_AMOUNT } from "@/lib/checkout";
 import { WHATSAPP_NUMBER } from "@/lib/site-config";
 
 /**
@@ -23,9 +22,11 @@ export function StoreHighlights({ freeShippingFrom }: { freeShippingFrom: number
           copy: "On orders placed on this website",
         }
       : null,
-    COD_ENABLED
-      ? { icon: BanknoteIcon, title: "Cash on Delivery", copy: "Or pay online with UPI & cards" }
-      : { icon: ShieldCheckIcon, title: "Secure online payment", copy: "UPI, cards & net banking" },
+    {
+      icon: BanknoteIcon,
+      title: "Cash on Delivery",
+      copy: `Free in Deglur, ₹${COD_ADVANCE_AMOUNT} advance elsewhere`,
+    },
     { icon: ZapIcon, title: "Fast delivery", copy: "1–2 days locally, 3–8 days by courier" },
     {
       icon: MessageCircleIcon,

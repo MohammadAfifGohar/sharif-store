@@ -13,7 +13,12 @@ import {
   getOpenProblemReportDeadline,
   getProblemReportWhatsAppUrl,
 } from "@/lib/order-problem-report";
-import { getOrder, isOrderPaid, type WooOrder } from "@/lib/woocommerce-orders";
+import {
+  getCodAdvancePaid,
+  getOrder,
+  isOrderPaid,
+  type WooOrder,
+} from "@/lib/woocommerce-orders";
 import { WHATSAPP_NUMBER } from "@/lib/site-config";
 import { formatMoneyAmount } from "@/lib/woocommerce";
 
@@ -50,6 +55,16 @@ async function loadOrder(orderParam: unknown, keyParam: unknown) {
 }
 
 function getStatusView(order: WooOrder) {
+  const advance = getCodAdvancePaid(order);
+  if (order.payment_method === "cod" && advance !== null && isOrderPaid(order)) {
+    const due = Math.max(0, Number(order.total) - advance);
+    return {
+      Icon: CircleCheckIcon,
+      iconClass: "text-emerald-600",
+      title: "Thank you! Your order is placed.",
+      body: `We've received your advance of ${formatMoneyAmount(advance, order.currency)}. Please keep ${formatMoneyAmount(due, order.currency)} ready to pay in cash when your order is delivered. A confirmation has been sent to your email.`,
+    };
+  }
   if (order.payment_method === "cod" && isOrderPaid(order)) {
     return {
       Icon: CircleCheckIcon,
@@ -109,6 +124,7 @@ export default async function OrderConfirmationPage({ searchParams }: PageProps)
   const { Icon, iconClass, title, body } = getStatusView(order);
   const reportDeadline = getOpenProblemReportDeadline(order);
   const shipping = order.shipping;
+  const codAdvance = isOrderPaid(order) ? getCodAdvancePaid(order) : null;
 
   return (
     <main className="flex-1 bg-[#fffdfb]">
@@ -158,6 +174,21 @@ export default async function OrderConfirmationPage({ searchParams }: PageProps)
             <span>Total</span>
             <span>{formatMoneyAmount(Number(order.total), order.currency)}</span>
           </div>
+
+          {codAdvance !== null ? (
+            <>
+              <div className="mt-2 flex justify-between text-sm text-emerald-700">
+                <span>Advance paid online</span>
+                <span>−{formatMoneyAmount(codAdvance, order.currency)}</span>
+              </div>
+              <div className="mt-2 flex justify-between text-sm font-semibold">
+                <span>To pay in cash on delivery</span>
+                <span>
+                  {formatMoneyAmount(Math.max(0, Number(order.total) - codAdvance), order.currency)}
+                </span>
+              </div>
+            </>
+          ) : null}
 
           <div className="mt-6 text-sm">
             <p className="font-semibold">Delivering to</p>

@@ -41,12 +41,15 @@ import { clearBuyNow, useBuyNowItem } from "@/lib/buy-now-store";
 import { Textarea } from "@/components/ui/textarea";
 import {
   checkoutCustomerSchema,
-  COD_ENABLED,
+  COD_ADVANCE_AMOUNT,
+  getCodAdvance,
   getOrderTotals,
+  getPaymentMethodsForPin,
   INDIAN_STATES,
   type CheckoutCustomer,
   type CheckoutSession,
   type CodOrderResult,
+  LOCAL_COD_PINCODES,
   type PaymentMethod,
 } from "@/lib/checkout";
 import { absoluteUrl, SITE_NAME } from "@/lib/site-config";
@@ -65,18 +68,32 @@ type PaymentOption = {
   description: string;
 };
 
-const PAYMENT_OPTIONS = ([
-  {
-    value: "razorpay",
-    label: "Pay online",
-    description: "UPI, cards, net banking & wallets via Razorpay",
-  },
-  {
-    value: "cod",
-    label: "Cash on Delivery",
-    description: "Pay in cash when your order arrives",
-  },
-] satisfies PaymentOption[]).filter((option) => COD_ENABLED || option.value !== "cod");
+/** The payment choices for this order: full COD only in our local area. */
+function getPaymentOptions(
+  methods: PaymentMethod[],
+  total: number,
+  currencyCode: string,
+): PaymentOption[] {
+  const advance = getCodAdvance(total);
+  const options: Record<PaymentMethod, PaymentOption> = {
+    razorpay: {
+      value: "razorpay",
+      label: "Pay online",
+      description: "UPI, cards, net banking & wallets via Razorpay",
+    },
+    cod: {
+      value: "cod",
+      label: "Cash on Delivery",
+      description: "Pay in cash when your order arrives",
+    },
+    cod_advance: {
+      value: "cod_advance",
+      label: `Cash on Delivery (${formatMoneyAmount(advance, currencyCode)} advance)`,
+      description: `Pay ${formatMoneyAmount(advance, currencyCode)} online now, ${formatMoneyAmount(total - advance, currencyCode)} in cash when your order arrives`,
+    },
+  };
+  return methods.map((method) => options[method]);
+}
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {
@@ -242,6 +259,18 @@ export function CheckoutForm({
     shipping,
   });
   const { couponDiscount, itemsTotal, total } = totals;
+  const deliveryPin = address.postcode ?? savedPin;
+  const paymentOptions = getPaymentOptions(
+    getPaymentMethodsForPin(deliveryPin, total),
+    total,
+    currencyCode,
+  );
+  // A choice that this PIN code doesn't offer falls back to paying online.
+  const selectedMethod: PaymentMethod = paymentOptions.some(
+    (option) => option.value === paymentMethod,
+  )
+    ? paymentMethod
+    : "razorpay";
   // Wait for a coupon being (re)checked so the order uses its current price.
   const busy = status !== "idle" || pendingCode !== null;
 
@@ -264,7 +293,7 @@ export function CheckoutForm({
 
     const customer = parsed.data;
     const couponCode = activeCoupon?.code;
-    if (paymentMethod === "cod") {
+    if (selectedMethod === "cod") {
       try {
         setStatus("starting");
         const { redirectUrl } = await postJson<CodOrderResult>("/api/checkout", {
@@ -283,7 +312,12 @@ export function CheckoutForm({
       return;
     }
 
-    const fingerprint = JSON.stringify({ customer, orderItems, couponCode });
+    const fingerprint = JSON.stringify({
+      customer,
+      orderItems,
+      couponCode,
+      paymentMethod: selectedMethod,
+    });
 
     try {
       setStatus("starting");
@@ -292,7 +326,7 @@ export function CheckoutForm({
         session?.fingerprint === fingerprint
           ? Promise.resolve(session.value)
           : postJson<CheckoutSession>("/api/checkout", {
-              paymentMethod: "razorpay",
+              paymentMethod: selectedMethod,
               customer,
               items: orderItems,
               couponCode,
@@ -317,7 +351,9 @@ export function CheckoutForm({
         amount: checkout.amount,
         currency: checkout.currency,
         name: SITE_NAME,
-        description: `Order #${checkout.wcOrderId}`,
+        description: checkout.isCodAdvance
+          ? `COD advance for Order #${checkout.wcOrderId}`
+          : `Order #${checkout.wcOrderId}`,
         image: absoluteUrl("/sharif-store-logo-transparent.png"),
         prefill: {
           name: `${customer.firstName} ${customer.lastName}`,
@@ -622,7 +658,7 @@ export function CheckoutForm({
             className="mt-2"
           />
         </div>
-        {paymentMethod === "razorpay" ? (
+        {selectedMethod === "razorpay" ? (
           <p className="mt-1 text-xs text-muted-foreground">
             The final amount is confirmed in the payment window.
           </p>
@@ -631,12 +667,12 @@ export function CheckoutForm({
         <fieldset className="mt-6" disabled={busy}>
           <legend className="text-sm font-semibold">Payment method</legend>
           <div className="mt-3 flex flex-col gap-2">
-            {PAYMENT_OPTIONS.map((option) => (
+            {paymentOptions.map((option) => (
               <label
                 key={option.value}
                 className={cn(
                   "flex cursor-pointer items-start gap-3 rounded-lg border bg-background p-3 text-sm transition-colors",
-                  paymentMethod === option.value
+                  selectedMethod === option.value
                     ? "border-[#e80071] ring-1 ring-[#e80071]"
                     : "border-border hover:border-foreground/30",
                 )}
@@ -645,7 +681,7 @@ export function CheckoutForm({
                   type="radio"
                   name="paymentMethod"
                   value={option.value}
-                  checked={paymentMethod === option.value}
+                  checked={selectedMethod === option.value}
                   onChange={() => {
                     setPaymentMethod(option.value);
                     setErrorMessage("");
@@ -661,23 +697,32 @@ export function CheckoutForm({
               </label>
             ))}
           </div>
+          {paymentOptions.some((option) => option.value === "cod_advance") ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Full Cash on Delivery is available only for PIN code{" "}
+              {LOCAL_COD_PINCODES.join(", ")} (Deglur). Elsewhere a{" "}
+              {formatMoneyAmount(COD_ADVANCE_AMOUNT, currencyCode)} advance confirms your COD order.
+            </p>
+          ) : null}
         </fieldset>
 
         <Button type="submit" size="lg" className="mt-5 w-full" disabled={busy}>
           {busy ? (
             <LoaderCircleIcon data-icon="inline-start" className="animate-spin" />
-          ) : paymentMethod === "cod" ? (
+          ) : selectedMethod === "cod" ? (
             <PackageCheckIcon data-icon="inline-start" />
           ) : (
             <LockIcon data-icon="inline-start" />
           )}
-          {paymentMethod === "cod"
+          {selectedMethod === "cod"
             ? busy
               ? "Placing order…"
               : "Place order"
             : busy
               ? "Opening payment…"
-              : "Pay securely"}
+              : selectedMethod === "cod_advance"
+                ? `Pay ${formatMoneyAmount(getCodAdvance(total), currencyCode)} advance`
+                : "Pay securely"}
         </Button>
 
         <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
