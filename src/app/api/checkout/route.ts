@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 
 import {
   checkoutRequestSchema,
+  COD_ENABLED,
   getOrderConfirmationPath,
   toMinorUnits,
   type CheckoutRequest,
@@ -134,12 +135,20 @@ export async function POST(request: Request) {
   }
 
   if (result.data.paymentMethod === "cod") {
+    if (!COD_ENABLED) {
+      return error("Cash on Delivery is not available right now. Please pay online.", 400);
+    }
     return placeCodOrder(result.data, customerId, { shipping, freeShippingCoupon });
   }
 
   const razorpay = getRazorpayConfig();
   if (!razorpay) {
-    return error("Online payment is not available right now. Please choose Cash on Delivery.", 503);
+    return error(
+      COD_ENABLED
+        ? "Online payment is not available right now. Please choose Cash on Delivery."
+        : "Online payment is not available right now. Please try again later.",
+      503,
+    );
   }
 
   let wcOrderId: number | null = null;

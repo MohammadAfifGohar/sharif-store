@@ -92,6 +92,13 @@ const couponCodeSchema = z
   .min(1, "Enter a coupon code.")
   .max(50, "Enter a valid coupon code.");
 
+/**
+ * Cash on Delivery on/off switch for the website checkout. While false,
+ * checkout offers online payment only and `/api/checkout` refuses COD.
+ * Set back to true to bring COD back everywhere.
+ */
+export const COD_ENABLED = false;
+
 export const PAYMENT_METHODS = ["razorpay", "cod"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 

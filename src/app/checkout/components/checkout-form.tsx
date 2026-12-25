@@ -41,6 +41,7 @@ import { clearBuyNow, useBuyNowItem } from "@/lib/buy-now-store";
 import { Textarea } from "@/components/ui/textarea";
 import {
   checkoutCustomerSchema,
+  COD_ENABLED,
   getOrderTotals,
   INDIAN_STATES,
   type CheckoutCustomer,
@@ -58,11 +59,13 @@ type Status = "idle" | "starting" | "paying" | "verifying" | "done";
 
 const inputClassName = "h-12 rounded-sm focus-visible:ring-1!";
 
-const PAYMENT_OPTIONS: Array<{
+type PaymentOption = {
   value: PaymentMethod;
   label: string;
   description: string;
-}> = [
+};
+
+const PAYMENT_OPTIONS = ([
   {
     value: "razorpay",
     label: "Pay online",
@@ -73,7 +76,7 @@ const PAYMENT_OPTIONS: Array<{
     label: "Cash on Delivery",
     description: "Pay in cash when your order arrives",
   },
-];
+] satisfies PaymentOption[]).filter((option) => COD_ENABLED || option.value !== "cod");
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {

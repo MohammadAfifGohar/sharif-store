@@ -4,9 +4,11 @@ import {
   BanknoteIcon,
   RotateCcwIcon,
   ShieldCheckIcon,
+  TruckIcon,
 } from "lucide-react";
 
 import { WhatsAppIcon } from "@/components/icons/whatsapp-icon";
+import { COD_ENABLED } from "@/lib/checkout";
 import type { ReturnPolicy } from "@/lib/return-policy";
 
 /**
@@ -22,7 +24,9 @@ export function ProductTrust({
 }) {
   const points = [
     { icon: BadgeCheckIcon, title: "100% original products", detail: "Genuine stock from our shop in Deglur" },
-    { icon: BanknoteIcon, title: "Cash on Delivery available", detail: "Or pay online, whichever you prefer" },
+    COD_ENABLED
+      ? { icon: BanknoteIcon, title: "Cash on Delivery available", detail: "Or pay online, whichever you prefer" }
+      : { icon: TruckIcon, title: "Fast delivery", detail: "1–2 days locally, 3–8 days by courier" },
     { icon: ShieldCheckIcon, title: "Secure payment", detail: "UPI, cards and net banking via Razorpay" },
     { icon: RotateCcwIcon, title: returnPolicy.title, detail: returnPolicy.detail, link: true },
   ];

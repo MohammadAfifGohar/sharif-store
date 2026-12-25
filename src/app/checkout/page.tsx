@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getSessionUser } from "@/lib/auth-session";
+import { COD_ENABLED } from "@/lib/checkout";
 import {
   getCheckoutDefaults,
   getWooCustomer,
@@ -10,7 +11,9 @@ import { CheckoutForm } from "./components/checkout-form";
 
 export const metadata: Metadata = {
   title: "Checkout",
-  description: "Enter your delivery details and pay online or with Cash on Delivery.",
+  description: COD_ENABLED
+    ? "Enter your delivery details and pay online or with Cash on Delivery."
+    : "Enter your delivery details and pay securely online.",
   robots: { index: false, follow: false },
 };
 

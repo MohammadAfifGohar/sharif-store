@@ -1,5 +1,12 @@
-import { BanknoteIcon, MessageCircleIcon, TruckIcon, ZapIcon } from "lucide-react";
+import {
+  BanknoteIcon,
+  MessageCircleIcon,
+  ShieldCheckIcon,
+  TruckIcon,
+  ZapIcon,
+} from "lucide-react";
 
+import { COD_ENABLED } from "@/lib/checkout";
 import { WHATSAPP_NUMBER } from "@/lib/site-config";
 
 /**
@@ -16,7 +23,9 @@ export function StoreHighlights({ freeShippingFrom }: { freeShippingFrom: number
           copy: "On orders placed on this website",
         }
       : null,
-    { icon: BanknoteIcon, title: "Cash on Delivery", copy: "Or pay online with UPI & cards" },
+    COD_ENABLED
+      ? { icon: BanknoteIcon, title: "Cash on Delivery", copy: "Or pay online with UPI & cards" }
+      : { icon: ShieldCheckIcon, title: "Secure online payment", copy: "UPI, cards & net banking" },
     { icon: ZapIcon, title: "Fast delivery", copy: "1–2 days locally, 3–8 days by courier" },
     {
       icon: MessageCircleIcon,
