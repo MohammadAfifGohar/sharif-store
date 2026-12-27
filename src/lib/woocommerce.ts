@@ -421,6 +421,20 @@ export const getStoreProducts = cache(async () =>
   fetchStoreApi<WooProduct[]>("products?per_page=100"),
 );
 
+/** Every published product, page by page (the Store API caps a page at 100). */
+export const getAllStoreProducts = cache(async () => {
+  const path = (page: number) => `products?per_page=100&page=${page}`;
+  const first = await fetchStoreApiResponse(path(1));
+  const totalPages = Number(first.headers.get("X-WP-TotalPages")) || 1;
+  const pages = await Promise.all([
+    readStoreApiJson(first),
+    ...Array.from({ length: Math.min(totalPages, 50) - 1 }, (_, index) =>
+      fetchStoreApi<WooProduct[]>(path(index + 2)),
+    ),
+  ]);
+  return (pages as WooProduct[][]).flat();
+});
+
 async function findStoreProductBySlug(slug: string) {
   const wanted = decodeSlug(slug);
   const products = await getStoreProducts();
