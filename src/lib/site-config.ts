@@ -15,7 +15,14 @@ export const SITE_URL =
 export const SITE_NAME = "The Sharif Store";
 
 /** WhatsApp business number in wa.me format (country code + number, no `+`). */
-export const WHATSAPP_NUMBER = "918421804744";
+export const WHATSAPP_NUMBER = "917028001655";
+
+/** The store's social profiles, linked from the /links page. */
+export const INSTAGRAM_URL = "https://www.instagram.com/the_sharif_store";
+export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61592876571637";
+
+/** Google Maps directions to the shop in Deglur. */
+export const STORE_MAPS_URL = "https://maps.app.goo.gl/jFChZU3KcVvAoHPp7?g_st=aw";
 
 /** Customer care mailbox shown on Contact, Terms, Privacy and the footer. */
 export const SUPPORT_EMAIL = "support@thesharifstore.in";
